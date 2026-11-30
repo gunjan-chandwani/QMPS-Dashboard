@@ -446,7 +446,7 @@
                             <div><h3 class="text-base font-extrabold text-slate-900">Moderation Workflow Report</h3><p class="text-xs text-slate-500">Current database records, limited to your assigned school/department. Download CSV for records and counts.</p></div>
                             <button onclick="downloadWorkflowReport('MODERATOR')" class="px-3 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 text-white text-xs font-semibold"><i class="fa-solid fa-file-csv mr-1"></i> Download Moderation Report</button>
                         </div>
-                        <div id="moderator-report-summary" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3"></div>
+                        <div id="moderator-report-summary" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3"></div>
                     </section>
 
                     <!-- Moderator Papers Table -->
@@ -1439,7 +1439,7 @@ window.onload = function() {
                 document.getElementById('stat-pending-label').textContent = 'Sent for Moderation';
                 document.getElementById('stat-pending').textContent = counts.sentForModeration;
                 document.getElementById('stat-action').textContent = counts.changesRequired;
-                document.getElementById('stat-moderator-approved').textContent = counts.moderationApproved;
+                document.getElementById('stat-moderator-approved').textContent = counts.moderationApproved - counts.finalApproved;
                 document.getElementById('stat-approved').textContent = counts.finalApproved;
             }
         }
@@ -1888,9 +1888,9 @@ window.onload = function() {
                 card('Papers Uploaded', c.uploaded, 'border-slate-200 bg-slate-50 text-slate-900'),
                 card('Sent for Moderation', c.sentForModeration, 'border-blue-200 bg-blue-50 text-blue-900'),
                 card('Moderation Completed', c.moderated, 'border-violet-200 bg-violet-50 text-violet-900'),
-                card('Approved by Moderator', c.moderationApproved, 'border-indigo-200 bg-indigo-50 text-indigo-900'),
+                card('Approved by Moderator (Awaiting COE)', role === 'MODERATOR' ? c.moderationApproved - c.finalApproved : c.moderationApproved, 'border-indigo-200 bg-indigo-50 text-indigo-900'),
                 card('Changes Required', c.changesRequired, 'border-amber-200 bg-amber-50 text-amber-900'),
-                ...(role === 'COE' ? [card('Final Approved by COE', c.finalApproved, 'border-emerald-200 bg-emerald-50 text-emerald-900')] : [])
+                card('Final Approved by COE', c.finalApproved, 'border-emerald-200 bg-emerald-50 text-emerald-900')
             ];
             target.innerHTML = cards.join('');
         }
@@ -1927,7 +1927,7 @@ window.onload = function() {
                 ['Papers Uploaded', counts.uploaded],
                 ['Sent for Moderation / Re-submitted', counts.sentForModeration],
                 ['Moderation Completed', counts.moderated],
-                ['Approved by Moderator (awaiting COE or already final-approved)', counts.moderationApproved + counts.finalApproved],
+                [role === 'MODERATOR' ? 'Approved by Moderator (Awaiting COE)' : 'Approved by Moderator (Cumulative)', role === 'MODERATOR' ? counts.moderationApproved - counts.finalApproved : counts.moderationApproved],
                 ['Changes Required', counts.changesRequired],
                 ['Final Approved by COE', counts.finalApproved],
                 ['Pending Initial Verification', counts.pendingInitialVerification], [],
