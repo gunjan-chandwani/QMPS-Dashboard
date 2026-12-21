@@ -362,10 +362,10 @@
 <select id="coe-rpt-dept" onchange="qpmsOnCoeSchoolFilterChange('dept')" aria-label="Filter department" class="border rounded-lg p-2 text-xs"><option value="">All Departments</option></select>
 <select id="coe-rpt-program" onchange="qpmsOnCoeSchoolFilterChange('program')" aria-label="Filter programme" class="border rounded-lg p-2 text-xs"><option value="">All Programmes</option></select>
 <select id="coe-rpt-sem" onchange="qpmsOnCoeSchoolFilterChange('sem')" aria-label="Filter semester" class="border rounded-lg p-2 text-xs"><option value="">All Semesters</option></select>
-<select id="coe-rpt-status" onchange="qpmsOnCoeSchoolFilterChange('status')" aria-label="Filter paper status" class="border rounded-lg p-2 text-xs"><option value="">All Statuses</option><option value="pending">Pending Upload</option><option value="uploaded">Uploaded</option><option value="review">Forwarded to Moderation</option><option value="changes">Changes Required</option><option value="moderated">Moderated</option><option value="approved">Final Approved</option></select>
+<select id="coe-rpt-status" onchange="qpmsOnCoeSchoolFilterChange('status')" aria-label="Filter paper status" class="border rounded-lg p-2 text-xs"><option value="">All Statuses</option><option value="pending">Pending Upload</option><option value="records">Uploaded Records</option><option value="review">Forwarded to Moderation</option><option value="changes">Changes Required</option><option value="moderated">Moderated</option><option value="approved">Final Approved</option></select>
 <button type="button" onclick="['school','dept','program','sem','status'].forEach(k=>{const e=document.getElementById('coe-rpt-'+k);if(e)e.value=''});qpmsRefreshCoeSchoolReportFilters();qpmsFilterCoeSchoolReport()" class="border rounded-lg p-2 text-xs font-semibold">Clear Filters</button>
-</div><div id="coe-rpt-visible-count" class="text-xs text-slate-500" aria-live="polite"></div>
-<div class="overflow-x-auto border border-slate-100 rounded-xl"><table class="w-full text-xs text-left"><thead class="bg-slate-50 uppercase text-slate-500"><tr><th class="p-3">School</th><th class="p-3">Department / Programme</th><th class="p-3">Semester</th><th class="p-3">Scheduled</th><th class="p-3">Uploaded</th><th class="p-3">Pending Upload</th><th class="p-3">Forwarded to Moderation</th><th class="p-3">Changes Required</th><th class="p-3">Moderated</th><th class="p-3">Final Approved</th></tr></thead><tbody id="coe-school-report" class="divide-y divide-slate-100"></tbody></table></div>
+</div><div id="coe-rpt-visible-count" class="text-xs text-slate-500" aria-live="polite"></div><p class="text-xs text-slate-500">Scheduled, Matched Uploads and Pending Upload use December 2026 End Semester datesheet requirements. Uploaded Records and workflow statuses use all in-scope paper records, including unmatched uploads.</p>
+<div class="overflow-x-auto border border-slate-100 rounded-xl"><table class="w-full text-xs text-left"><thead class="bg-slate-50 uppercase text-slate-500"><tr><th class="p-3">School</th><th class="p-3">Department / Programme</th><th class="p-3">Semester</th><th class="p-3">Scheduled</th><th class="p-3">Matched Uploads</th><th class="p-3">Pending Upload</th><th class="p-3">Uploaded Records</th><th class="p-3">Forwarded to Moderation</th><th class="p-3">Changes Required</th><th class="p-3">Moderated</th><th class="p-3">Final Approved</th></tr></thead><tbody id="coe-school-report" class="divide-y divide-slate-100"></tbody></table></div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
                             <div class="rounded-xl border border-violet-200 bg-violet-50/60 p-3"><div class="flex justify-between items-center gap-2"><div><h4 class="font-bold text-violet-900 text-sm">Approved by Moderation</h4><p class="text-[11px] text-violet-700">Papers approved by the moderation committee and awaiting COE final approval.</p></div><span id="quick-moderated-count" class="text-xl font-black text-violet-800">0</span></div><div id="quick-moderated-list" class="mt-3 space-y-2 max-h-56 overflow-auto"></div></div>
                             <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3"><div class="flex justify-between items-center gap-2"><div><h4 class="font-bold text-amber-900 text-sm">Changes Required</h4><p class="text-[11px] text-amber-700">Papers returned to faculty for correction; count excludes missing uploads.</p></div><span id="quick-changes-count" class="text-xl font-black text-amber-800">0</span></div><div id="quick-changes-list" class="mt-3 space-y-2 max-h-56 overflow-auto"></div></div>
@@ -1067,9 +1067,9 @@
             );
             const body=document.getElementById('coe-school-report');
             if(!body)return;
-            body.innerHTML=rows.map(r=>`<tr><td class="p-3 font-semibold text-slate-800">${escapeHtml(r.school)}</td><td class="p-3">${escapeHtml(r.dept)}<div class="text-xs text-slate-500 mt-1">${escapeHtml(r.programme)}</div></td><td class="p-3">${escapeHtml(r.semester)}</td><td class="p-3">${r.scheduled}</td><td class="p-3 font-bold">${r.uploaded}</td><td class="p-3 ${r.pending?'text-rose-700 font-bold':''}">${r.pending}</td><td class="p-3">${r.review}</td><td class="p-3">${r.changes}</td><td class="p-3 text-violet-700 font-bold">${r.moderated}</td><td class="p-3 text-emerald-700 font-bold">${r.approved}</td></tr>`).join('') || '<tr><td colspan="10" class="p-4 text-center text-slate-500">No matching records</td></tr>';
+            body.innerHTML=rows.map(r=>`<tr><td class="p-3 font-semibold text-slate-800">${escapeHtml(r.school)}</td><td class="p-3">${escapeHtml(r.dept)}<div class="text-xs text-slate-500 mt-1">${escapeHtml(r.programme)}</div></td><td class="p-3">${escapeHtml(r.semester)}</td><td class="p-3">${r.scheduled}</td><td class="p-3 font-bold">${r.uploaded}</td><td class="p-3 ${r.pending?'text-rose-700 font-bold':''}">${r.pending}</td><td class="p-3 font-bold">${r.records}</td><td class="p-3">${r.review}</td><td class="p-3">${r.changes}</td><td class="p-3 text-violet-700 font-bold">${r.moderated}</td><td class="p-3 text-emerald-700 font-bold">${r.approved}</td></tr>`).join('') || '<tr><td colspan="11" class="p-4 text-center text-slate-500">No matching records</td></tr>';
             const count=document.getElementById('coe-rpt-visible-count');
-            if(count)count.textContent=rows.length+' programme rows shown · '+rows.reduce((n,r)=>n+r.scheduled,0)+' scheduled · '+rows.reduce((n,r)=>n+r.uploaded,0)+' matched uploads';
+            if(count)count.textContent=rows.length+' programme rows shown · '+rows.reduce((n,r)=>n+r.scheduled,0)+' scheduled · '+rows.reduce((n,r)=>n+r.uploaded,0)+' matched uploads · '+rows.reduce((n,r)=>n+r.records,0)+' uploaded records';
         }
         function qpmsMatchSchedulesToPapers(schedules,papers) {
             // One requirement per course code and semester in the December end-term schedule.
@@ -1633,10 +1633,15 @@ window.onload = function() {
         // "End TERM DATE SHEET December 2026_20261113.xlsx" (School, Program Name, Semester).
         // Never classify by subject/course title or course-code prefix: common courses
         // (e.g. Chemistry in B.Sc.B.Ed) belong to the programme's school.
+        function qpmsIsLlmProgramme(programme) {
+            const normalized = String(programme || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+            return /^(llm|ll m|l l m|masters? of laws?)( |$)/.test(normalized);
+        }
         function qpmsOfficialProgrammeGroup(item) {
             const p = String(item.program || item.programme || '').toLowerCase()
                 .replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
             if (!p) return null;
+            if (qpmsIsLlmProgramme(p)) return ['School of Law','Law'];
             const has = x => p.includes(x);
             if (/\b(b sc b ed|b a b ed|b ed|itep)\b/.test(p)) return ['School of Education & Humanities','Education'];
             if (/\b(b a ll b|bb a ll b|bba ll b|ll b|llm|l l m)\b/.test(p)) return ['School of Law','Law'];
@@ -1783,33 +1788,33 @@ window.onload = function() {
                     : (semester || 'Not specified');
                 const displayProgramme = officialReportProgramme(school, dept, semester, programme) || 'Programme not mapped';
                 const key = [school.trim().toLowerCase(), dept.trim().toLowerCase(), normalized, qpmsNorm(displayProgramme)].join('|||');
-                if (!keys.has(key)) keys.set(key, {school, dept, semester:displaySemester, programme:displayProgramme, scheduled:0, uploaded:0, pending:0, review:0, changes:0, moderated:0, approved:0});
+                if (!keys.has(key)) keys.set(key, {school, dept, semester:displaySemester, programme:displayProgramme, scheduled:0, uploaded:0, pending:0, records:0, review:0, changes:0, moderated:0, approved:0});
                 return keys.get(key);
             }
-            // All row counts are sourced from the same one-to-one schedule reconciliation.
-            // Unmatched uploads remain in the overall upload-record total, but cannot
-            // inflate a programme's fulfilled scheduled-paper count or erase pending.
+            // Datesheet coverage stays separate from the complete paper inventory.
             matchedBySchedule.forEach(({schedule, paper}) => {
                 const r = row(qpmsSchoolFor(schedule), qpmsDepartmentFor(schedule), schedule.semester || 'Not specified', schedule.program || schedule.programme);
                 r.scheduled++;
-                if (paper) {
-                    r.uploaded++;
-                    if (['CHANGES_REQUIRED','CHANGES_REQUIRED_BY_MODERATOR'].includes(normalizedStatus(paper))) r.changes++;
-                    else if (['FORWARDED_FOR_MODERATION','SENT_FOR_MODERATION'].includes(normalizedStatus(paper))) r.review++;
-                    if (moderatedStatuses.includes(normalizedStatus(paper))) r.moderated++;
-                    if (finalStatuses.includes(normalizedStatus(paper))) r.approved++;
-                } else {
-                    r.pending++;
-                }
+                if (paper) r.uploaded++;
+                else r.pending++;
             });
-            // Invariant: across all programme rows, scheduled = matched + pending.
+            // Include every in-scope stored paper once, even if no datesheet row matches.
+            // Group workflow counts by the paper's own academic mapping.
+            papers.forEach(paper => {
+                const r = row(qpmsSchoolFor(paper), qpmsDepartmentFor(paper), paper.semester || 'Not specified', paper.program || paper.programme);
+                r.records++;
+                const status = normalizedStatus(paper);
+                if (['CHANGES_REQUIRED','CHANGES_REQUIRED_BY_MODERATOR'].includes(status)) r.changes++;
+                else if (['FORWARDED_FOR_MODERATION','SENT_FOR_MODERATION'].includes(status)) r.review++;
+                if (moderatedStatuses.includes(status)) r.moderated++;
+                if (finalStatuses.includes(status)) r.approved++;
+            });
+            // Invariants: scheduled = matched + pending; records = all in-scope uploads.
             qpmsCoeSchoolReportRows = [...keys.values()]
                 .sort((a,b) => a.school.localeCompare(b.school) || a.dept.localeCompare(b.dept) || a.semester.localeCompare(b.semester) || a.programme.localeCompare(b.programme));
             qpmsRefreshCoeSchoolReportFilters();
             qpmsFilterCoeSchoolReport();
-            // Synchronize the header cards with the exact same reconciled rows
-            // displayed in the COE school/department report. updateStats() runs
-            // earlier and may use a different paper scope.
+            // Keep datesheet coverage and raw workflow counts separate in the header.
             if (currentSession?.role === 'COE') {
                 const sum = field => qpmsCoeSchoolReportRows.reduce((n,r)=>n+(r[field]||0),0);
                 const headerReview=document.getElementById('stat-pending');
