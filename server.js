@@ -267,7 +267,7 @@ function parseDatesheetScheduleRows(pdfText) {
       else if (/SUPPLEMENT/i.test(line)) currentExam = 'Supplementary';
       else if (/MID\s*SEM/i.test(line)) currentExam = 'Mid Semester';
     }
-    if (/^(Bachelor|Master|B\.?\s?Tech|M\.?\s?Tech|BCA|MCA|MBA|BBA|LLB|LLM|B\.?\s?Sc|M\.?\s?Sc)/i.test(line) && !/course code|course name/i.test(line)) currentProgram = line;
+    if ((qpmsIsLlmProgramme(line) || /^(Bachelor|Master|B\.?\s?Tech|M\.?\s?Tech|BCA|MCA|MBA|BBA|LLB|LLM|B\.?\s?Sc|M\.?\s?Sc)/i.test(line)) && !/course code|course name/i.test(line)) currentProgram = line;
     const cm = line.match(codeRe);
     if (!cm) continue;
     const code = cm[0].replace(/[.,;:]$/, '').toUpperCase();
@@ -287,7 +287,7 @@ function parseDatesheetScheduleRows(pdfText) {
     const program = currentProgram || 'Unmapped Programme';
     // Academic ownership comes from the PDF programme heading, never the subject title.
     const low = program.toLowerCase();
-    let department = /b\.?\s*sc\.?\s*b\.?\s*ed|b\.?\s*ed|education/i.test(low) ? 'Education & Humanities' : /robot|artificial intelligence/i.test(low) ? 'Robotics & AI' : /electronics|electrical|vlsi/i.test(low) ? 'Electronics & Communication' : /mechanical|manufacturing/i.test(low) ? 'Mechanical Engineering' : /computer science|csti|aiml|gen ai|quantum computing/i.test(low) ? 'Computer Science & Technology' : /law|llb|llm/i.test(low) ? 'Law' : /business|management|mba|bba/i.test(low) ? 'Business' : /education|itep|b\.ed/i.test(low) ? 'Education & Humanities' : /physics|chemistry|mathematics|science/i.test(low) ? 'Sciences' : 'Unmapped Department';
+    let department = qpmsIsLlmProgramme(program) ? 'Law' : /b\.?\s*sc\.?\s*b\.?\s*ed|b\.?\s*ed|education/i.test(low) ? 'Education & Humanities' : /robot|artificial intelligence/i.test(low) ? 'Robotics & AI' : /electronics|electrical|vlsi/i.test(low) ? 'Electronics & Communication' : /mechanical|manufacturing/i.test(low) ? 'Mechanical Engineering' : /computer science|csti|aiml|gen ai|quantum computing/i.test(low) ? 'Computer Science & Technology' : /law|llb|llm/i.test(low) ? 'Law' : /business|management|mba|bba/i.test(low) ? 'Business' : /education|itep|b\.ed/i.test(low) ? 'Education & Humanities' : /physics|chemistry|mathematics|science/i.test(low) ? 'Sciences' : 'Unmapped Department';
     const school = ['Computer Science & Technology','Robotics & AI','Electronics & Communication','Mechanical Engineering'].includes(department) ? 'School of Engineering' : department === 'Law' ? 'School of Law' : department === 'Business' ? 'School of Business' : department === 'Sciences' ? 'School of Sciences' : department === 'Education & Humanities' ? 'School of Education & Humanities' : 'Unmapped / Other';
     rows.push({courseCode:code,courseName:name,school,department,program,semester:currentSemester || 'Not specified',examType:currentExam,paperDate});
   }
@@ -839,7 +839,7 @@ app.get('/api/papers/download-by-school.zip', async (req, res) => {
       SELECT id::text AS id, original_filename, file_path, file_data, course, subject, title
       FROM papers
       WHERE UPPER(REPLACE(COALESCE(status,''), ' ', '_')) = ANY($1::text[])
-        AND LOWER(TRIM(CASE WHEN LOWER(TRIM(school))='school of education' THEN 'School of Education & Humanities' ELSE COALESCE(school,'') END)) = LOWER(TRIM($2))
+        AND LOWER(TRIM(CASE WHEN REGEXP_REPLACE(LOWER(COALESCE(program,'')), '[^a-z0-9]+', ' ', 'g') ~ '^ *(llm|ll m|l l m|masters? of laws?)( |$)' THEN 'School of Law' WHEN LOWER(TRIM(school))='school of education' THEN 'School of Education & Humanities' ELSE COALESCE(school,'') END)) = LOWER(TRIM($2))
         AND (file_data IS NOT NULL OR file_path IS NOT NULL)
       ORDER BY created_at ASC
     `, [statuses, school]);
@@ -874,7 +874,7 @@ app.get('/api/papers/revised-by-school.zip', async (req, res) => {
       SELECT id::text AS id, original_filename, file_path, file_data, course, subject, title
       FROM papers
       WHERE (UPPER(REPLACE(COALESCE(status,''), ' ', '_')) = 'RESUBMITTED_TO_COE' OR (status IN ('FORWARDED_FOR_MODERATION','SENT_FOR_MODERATION') AND moderation_details->>'moderatorRevision' = 'true'))
-        AND LOWER(TRIM(CASE WHEN LOWER(TRIM(school))='school of education' THEN 'School of Education & Humanities' ELSE COALESCE(school,'') END)) = LOWER(TRIM($1))
+        AND LOWER(TRIM(CASE WHEN REGEXP_REPLACE(LOWER(COALESCE(program,'')), '[^a-z0-9]+', ' ', 'g') ~ '^ *(llm|ll m|l l m|masters? of laws?)( |$)' THEN 'School of Law' WHEN LOWER(TRIM(school))='school of education' THEN 'School of Education & Humanities' ELSE COALESCE(school,'') END)) = LOWER(TRIM($1))
         AND (file_data IS NOT NULL OR file_path IS NOT NULL)
       ORDER BY created_at ASC
     `, [school]);
@@ -1011,9 +1011,9 @@ app.post("/api/papers", upload.single("file"), async (req, res) => {
     `, [
       b.paper_no || null,
       b.title || b.subject || "Question Paper",
-      b.school || null,
+      qpmsIsLlmProgramme(program) ? 'School of Law' : (b.school || null),
       program,
-      b.department || null,
+      qpmsIsLlmProgramme(program) ? 'Law' : (b.department || null),
       b.semester || null,
       b.course || null,
       b.subject || null,
@@ -1153,10 +1153,15 @@ app.delete("/api/papers/:id", async (req, res) => {
 });
 
 // Keep frontend files served by the same Render service.
+        function qpmsIsLlmProgramme(programme) {
+            const normalized = String(programme || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+            return /^(llm|ll m|l l m|masters? of laws?)( |$)/.test(normalized);
+        }
         function qpmsOfficialProgrammeGroup(item) {
             const p = String(item.program || item.programme || '').toLowerCase()
                 .replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
             if (!p) return null;
+            if (qpmsIsLlmProgramme(p)) return ['School of Law','Law'];
             const has = x => p.includes(x);
             if (/\b(b sc b ed|b a b ed|b ed|itep)\b/.test(p)) return ['School of Education & Humanities','Education'];
             if (/\b(b a ll b|bb a ll b|bba ll b|ll b|llm|l l m)\b/.test(p)) return ['School of Law','Law'];
